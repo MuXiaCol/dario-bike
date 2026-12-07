@@ -1,0 +1,11 @@
+{
+  "name": "刚的门骑车",
+  "pages": [
+    "web/index.html"
+  ],
+  "agent": {
+    "app": "Claude Code",
+    "peer": "claude",
+    "mailbox": "studio-1204c9a0"
+  }
+}

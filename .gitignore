@@ -1,0 +1,9 @@
+# runtime / generated
+out/
+work/
+assets_src/
+web/qa/
+web/tools/out/
+web/assets/master.wav
+*.tmp*
+node_modules/
