@@ -1,11 +1,12 @@
 // motion-sheet: inline
-// motion: move.arrive, move.drift, move.pop, move.decay, cam.orbit-crane, cam.punch, trans.flash, time.cue
+// motion: move.arrive, move.drift, move.pop, move.arc, move.decay, cam.orbit-crane, cam.punch, trans.flash, time.cue
 /* motion sheet · ride (3D 工程师兼剪辑) · curve family: style-grammar §6b, hype row · beat: 129.82 BPM, 13.865 f / beat, bar = 55.46 f, beat 0 = f0
 | moment | element | frames (start / length) | id | ease | stagger / settle | departure and reason |
 |---|---|---|---|---|---|---|
 | open push | camera S1 | 0 / 28 | move.arrive, cam.orbit-crane | T3.EZ.snap | then orbits −34° → +30° over f28–221 on T3.EZ.sine (move.drift) | opens already moving: the first kick lands at the end of a dolly |
 | kick dip | bike body + rider | every beat / 8 | move.decay | T3.EZ.expoOut | drops 3.5 cm on the kick, recovers in 8 f | the hit is the drop, not the rise: a beat reads as weight |
-| kick squash | rider plane | every beat / 12 | move.pop | T3.EZ.elastic | scaleY 0.92 → 1, scaleX 1.06 → 1 | Live2D physics adds the jelly on top (nod input) |
+| pump | rider body (bottom-pivoted) | kick / 3, off-beat / 4 | move.pop | T3.EZ.expoOut down, T3.EZ.back up | slams flat (sy 0.6) on the kick, pops tall (sy 1.08) on the off-beat, holds each | the client's reference: a plush that sinks and springs on the beat; Live2D physics adds the jelly |
+| jumps | rider body | 7 jumps, take off on an off-beat, land on a kick | move.arc | power2.out / power2.in (a parabola) | stretches rising, lands into the kick's slam | "有时候甚至跳起来"; the S3 leap lands on the S4 cut, the last one is still airborne at the end |
 | off-beat tilt | rider head (ParamAngleZ), handlebar | every off-beat / 6 | move.arrive | T3.EZ.snap | alternates L/R per beat | — |
 | coast | rider looks around | 55 / 55 | move.drift | T3.EZ.sine | AngleX −22 → +22 | bar 1 is the quiet bar of the cue (inst energy 0.34) |
 | cut S2 | camera medium close | 222 / 10 | cam.punch | T3.EZ.p4out | tongue out from f222 | hard cut on the bar-4 downbeat |
@@ -63,6 +64,34 @@ Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch
     }
     return { y };
   };
+  // ---- rider pump (after the client's reference): slams flat on every kick, pops tall on the off-beat, holds each
+  //      pose; transitions take 3–4 f. s = 0 tall … 1 flat. Quiet bar 1 pumps at 45 %.
+  const pump = (f) => {
+    const p = sinceBeat(f);
+    const s = EZ(p, 0, 3, 'expoOut') - EZ(p, BEAT / 2, 4, 'back');
+    const amt = (f >= BAR && f < 2 * BAR) ? 0.45 : 1;
+    return { s: s * amt };
+  };
+  // ---- jumps: take off on the off-beat pop, land on a kick (the landing is that kick's slam). [takeoff beat, land beat, height m]
+  const JUMPS = [[5.5, 7, 0.45], [12.5, 15, 0.75], [19.5, 21, 0.35], [25.5, 27, 0.42], [29.5, 32, 0.9], [34.5, 36, 0.4], [39.5, 42.5, 1.05]];
+  const jump = (f) => {
+    for (const [b0, b1, h] of JUMPS) {
+      const f0 = beatF(b0), f1 = beatF(b1), half = (f1 - f0) / 2;
+      if (f >= f0 && f < f1) {
+        const y = h * (EZ(f, f0, half, 'power2.out') - EZ(f, f0 + half, half, 'power2.in'));   // power2 = a true parabola
+        return { y, air: 1, rising: f < f0 + half ? 1 : 0, k: (f - f0) / (f1 - f0) };
+      }
+    }
+    return { y: 0, air: 0, rising: 0, k: 0 };
+  };
+  // body scale from pump + jump: flat = sy 0.6 / sx 1.24, tall = sy 1.08 / sx 0.95; in the air it stretches
+  const body = (f) => {
+    const j = jump(f);
+    let sy;
+    if (j.air) sy = j.rising ? 1.16 - 0.08 * EZ(j.k, 0.3, 0.2, 'sine') : 1.04 + 0.08 * EZ(j.k, 0.75, 0.25, 'p3in');
+    else sy = 1.08 - 0.48 * pump(f).s;
+    return { sy, sx: 1 + (1 - sy) * 0.6, y: j.y };
+  };
   const WHEELIE = beatF(40);
   const wheelie = (f) => ({ r: 24 * EZ(f, WHEELIE - 2, 9, 'back'), y: 0.16 * EZ(f, WHEELIE - 2, 9, 'expoOut') });
   const endVeil = (f) => ({ o: EZ(f, 566, 14, 'p3in') });
@@ -72,6 +101,8 @@ Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch
   T3.motionProbe('ride.cam.open', 0, 60, camOpen, { kind: 'camera', seg: 'ride' });
   T3.motionProbe('ride.kick', 0, 56, kick, { kind: 'other', seg: 'ride' });
   T3.motionProbe('ride.squash', 0, 56, squash, { kind: 'other', seg: 'ride' });
+  T3.motionProbe('ride.pump', 0, 56, (f) => ({ s: body(f).sy }), { kind: 'other', seg: 'ride' });
+  T3.motionProbe('ride.jump', 160, 230, (f) => ({ y: -200 * body(f).y, s: body(f).sy }), { kind: 'other', seg: 'ride' });
   T3.motionProbe('ride.tilt', 0, 56, tilt, { kind: 'other', seg: 'ride' });
   T3.motionProbe('ride.coast', 40, 125, coast, { kind: 'other', seg: 'ride' });
   T3.motionProbe('ride.punch2', S2 - 4, S2 + 30, punch2, { kind: 'camera', seg: 'ride' });
@@ -128,7 +159,8 @@ Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch
   function camYawRel(f) { return shotCam(f).yawDeg; }   // degrees, camera azimuth relative to bike heading
   function physInputs(f) {
     const k = kick(f).y, tl = tilt(f).r, rel = camYawRel(f);
-    let ax = -rel * 0.6, ay = 6 * k - 2, az = 7 * tl;
+    const bd = body(f);
+    let ax = -rel * 0.6, ay = 4 * k + 16 * (bd.sy - 0.84), az = 7 * tl;
     if (f < S2) ax += 20 * coast(f).x * EZ(f, BAR - 8, 16, 'sine') * (1 - EZ(f, 2 * BAR, 16, 'sine'));
     if (f >= S4) { ay += 10 * hop(f).y / 0.25; az += wheelie(f).r * 0.4; }
     const br = 0.5 + 0.5 * Math.sin(f / FPS * 2 * Math.PI / (BEAT * 2 / FPS));
@@ -150,7 +182,8 @@ Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch
     const v = vocal(f), eo = blink(f);
     const tongue = (f >= S2 && f < S3) ? 1 : (f >= WHEELIE - 2 ? EZ(f, WHEELIE - 2, 4, 'snap') : 0);
     const sweat = (f >= S3 && f < S4) ? 1 : 0;
-    const happy = f >= S4 ? 0.6 : 0.2;
+    const flat = Math.max(0, Math.min(1, (1.08 - body(f).sy) / 0.48));        // 1 when slammed flat
+    const happy = Math.max(f >= S4 ? 0.6 : 0.2, 0.9 * flat);                  // squints when squashed
     setParams(core, {
       ParamEyeLOpen: eo, ParamEyeROpen: eo, ParamEyeLSmile: happy, ParamEyeRSmile: happy,
       ParamEyeBallX: Math.max(-1, Math.min(1, camYawRel(f) / 40)), ParamEyeBallY: 0.1,
@@ -174,6 +207,8 @@ Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch
     } else {                                            // S4: low hero front, pushes in to the wheelie
       yaw = -40 + 10 * EZ(f, S4, END - S4, 'sine'); pitch = 1; distM = (4.2 - 1.1 * EZ(f, S4, 110, 'sine')) * (1.12 - 0.12 * EZ(f, S4, 14, 'snap')); ty = 1.0; fov = 36;
     }
+    const jy = jump(f).y;                               // follow the rider up on a jump, and pull back so it stays in frame
+    ty += 0.62 * jy; distM += 1.0 * jy;
     return { yawDeg: yaw, pitch, distM, ty, fov, roll };
   }
 
@@ -358,7 +393,8 @@ Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch
     // plane positioned so the character's bottom edge sits on the pivot (+ sink 8 cm into the seat)
     riderPlane.position.y = SZ * (0.5 - bnd.bottom) - 0.08;
     riderPlane.position.x = SZ * (0.5 - (bnd.left + bnd.right) / 2);
-    pivot.add(riderPlane); frameG.add(pivot); bike.userData.pivot = pivot;
+    const bodyG = new THREE.Group();                                         // origin = the character's bottom: squash/stretch & jumps
+    bodyG.add(riderPlane); pivot.add(bodyG); frameG.add(pivot); bike.userData.pivot = pivot; bike.userData.body = bodyG;
     // contact shadow under the bike
     const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sx = sc.getContext('2d');
     const gr = sx.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(30,40,60,0.55)'); gr.addColorStop(1, 'rgba(30,40,60,0)'); sx.fillStyle = gr; sx.fillRect(0, 0, 128, 128);
@@ -395,7 +431,7 @@ Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch
     const frame = bike.userData.frame;
     const th = -THREE.MathUtils.degToRad(wh.r);            // wheelie pivots on the rear tyre contact (z = -0.53)
     frame.rotation.x = th;
-    frame.position.y = 0.035 * k + hp + wh.y * 0.3 - 0.53 * Math.sin(th);
+    frame.position.y = 0.05 * k + hp + wh.y * 0.3 - 0.53 * Math.sin(th);
     frame.position.z = -0.53 + 0.53 * Math.cos(th);
     frame.rotation.z = THREE.MathUtils.degToRad(1.8 * tilt(f).r);           // lean on the off-beat
     bike.position.x = 0.12 * Math.sin(d * 0.35);                             // gentle weave
@@ -420,8 +456,9 @@ Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch
     const pivot = bike.userData.pivot;
     const camLocal = frame.worldToLocal(cam.position.clone());
     pivot.rotation.y = Math.atan2(camLocal.x, camLocal.z);
-    const sq = squash(f).s;
-    riderPlane.scale.set(2 - sq, sq, 1);
+    const bd = body(f), bg = bike.userData.body;
+    bg.scale.set(bd.sx, bd.sy, 1);
+    bg.position.y = bd.y;
     // Live2D frame
     live2dAt(f);
     riderTex.needsUpdate = true;
