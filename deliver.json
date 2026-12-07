@@ -1,0 +1,10 @@
+{
+  "name": "刚的门骑车",
+  "outDir": "out/final",
+  "fps": 30,
+  "grain": false,
+  "master": "work/master.wav",
+  "maxMb": 480,
+  "parts": [ { "page": "web/index.html", "start": 0, "end": 19.4 } ],
+  "expectedFrames": 582
+}
