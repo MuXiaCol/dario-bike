@@ -4,6 +4,7 @@ work/
 assets_src/
 web/qa/
 web/tools/out/
-web/assets/master.wav
 *.tmp*
 node_modules/
+web/lib/live2d/live2dcubismcore.min.js
+打开剪辑台.cmd
