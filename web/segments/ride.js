@@ -16,7 +16,7 @@
 | air | trees, posts, clouds, road dashes | 0 / 582 | move.drift | linear travel (speed) | never stops: world scrolls ≥ 5 m/s | the bike never stops, the world never parks |
 Probes: ride.cam.open, ride.kick, ride.squash, ride.tilt, ride.coast, ride.punch2, ride.hop, ride.end
 */
-/* ride.js — 「刚的门」坐在自行车上，车自己骑，跟着 BGM 跳。
+/* ride.js — 「达里奥」坐在自行车上，车自己骑，跟着 BGM 跳。
  * Three.js r187 builds the bike & world from primitives; the Live2D model is drawn by pixi-live2d-display into an
  * offscreen WebGL canvas and used as a CanvasTexture on a camera-facing plane on the seat.
  * Purity: every Live2D parameter is a function of the frame; Cubism physics is replayed from frame 0 with a fixed
