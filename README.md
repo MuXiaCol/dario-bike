@@ -1,6 +1,6 @@
-# 刚的门骑车
+# 达里奥骑车
 
-Live2D 角色「刚的门」坐在自行车上，跟着 BGM《邦友の酒》44–63 秒（约 129.8 BPM）的节拍起伏、跳跃。时长 19.4 秒。
+Live2D 角色「达里奥」坐在自行车上，跟着 BGM《邦友の酒》44–63 秒（约 129.8 BPM）的节拍起伏、跳跃。时长 19.4 秒。
 
 - 场景：Three.js（r187）卡通渲染。自行车用几何体拼成，路、树、云按不同速度滚动出视差
 - 角色：pixi-live2d-display 在离屏画布渲染 Live2D，再作为贴图放到一块始终朝向镜头的面片上
@@ -14,7 +14,7 @@ Live2D 角色「刚的门」坐在自行车上，跟着 BGM《邦友の酒》44�
 | `web/index.html` | 入口页，带时间轴配置（30 fps，0–19.4 s） |
 | `web/segments/ride.js` | 全部场景、角色和镜头动画 |
 | `web/engine.js`、`web/lib/` | 渲染引擎和第三方库 |
-| `web/assets/model/` | 刚的门 Live2D 模型 |
+| `web/assets/model/` | 达里奥 Live2D 模型（源仓库目录名「刚的门」） |
 | `web/assets/master.wav` | BGM 片段（19.4 s，已做母带处理） |
 | `web/assets/audio_env.js` | 由人声分轨生成的音量包络，驱动嘴型 |
 | `tools/audio_env.py` | 生成音量包络的脚本 |
@@ -41,7 +41,7 @@ Live2D 角色「刚的门」坐在自行车上，跟着 BGM《邦友の酒》44�
 ## 授权
 
 - 本项目代码以 [GPL-3.0](LICENSE) 发布。这是为了和所用模型的授权保持一致
-- 刚的门模型来自 [Xnmk029/L2D_library](https://github.com/Xnmk029/L2D_library)，GPL-3.0。文件名做过改动，模型内容未改
+- 达里奥模型来自 [Xnmk029/L2D_library](https://github.com/Xnmk029/L2D_library) 的「刚的门」目录，GPL-3.0。文件名做过改动，模型内容未改
 - 渲染引擎（`web/engine.js`、`web/lib/` 中的 Chiaki 模块）来自 Chiaki's-video-skill，MIT
 - 第三方库：three.js（MIT）、GSAP（GSAP 标准授权）、PixiJS 6（MIT）、pixi-live2d-display（MIT）、Bodoni Moda 字体（SIL OFL 1.1）
 - **BGM《邦友の酒》的著作权归原作者所有。** 仓库里的片段仅用于演示本项目，不在 GPL-3.0 授权范围内。如有侵权请提 issue，会立即移除
